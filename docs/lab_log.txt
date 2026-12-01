@@ -1,0 +1,170 @@
+IMU TESTBED LAB LOG
+Session 1/ 11/26 / start time:1:25 AM
+Setup: laptop + OS, COM3, Arduino IDE version
+Wiring: GY-521 pin -> Mega pin (table)
+Checks: name | pass/fail | value
+
+Numbers: chip ID, gyro bias x/y/z, accel offsets, noise std
+M2 PASS · ±2 g, ±250 dps, 1000 samples @ 200 Hz per face, 0 read fails
+Accel offset (g) = (up+down)/2:   X +0.0053   Y -0.0006   Z +0.0662
+Accel scale      = (up-down)/2:   X  0.9980   Y  1.0013   Z  1.0055
+Gyro bias (dps, avg of 6 runs):   X -0.380    Y -0.098    Z -0.847
+Noise std, best run (Y down):     accel 0.0011/0.0012/0.0017 g
+                                  gyro  0.060/0.061/0.079 dps
+Note: Z down tilted ~9.7°, so Z offset is approx (±0.005 g)
+Problems: USB cable tugged while flipping board -> disconnect -> replugged
+          X down run 1 moved (std 10x) -> discarded, redone propped
+
+Run 20261126_151240_tilt_check (30 s, board still):
+rate 200.00 Hz · p99 period error 4 us (= micros() resolution) · max 12 us
+dropped 0 of 5982 · bad lines 0 · max busy 3972 of 5000 us
+startup gyro bias: -0.385 -0.118 -0.866 dps (matches M2)
+
+M3 PASS · tilt_check2: pitch +83° (X down), roll +86° (Y up), both returned to start · signs correct
+
+Baud 500k -> 1M: max busy 4524 -> 3688 us, p99 4 -> 8 us, 0 dropped. Kept 1M.
+Hypothesis: most busy time = integer-to-text formatting, not baud.
+
+M5a drift (drift_10min): gyro-only X +0.00 Y -5.68 Z +5.86 deg / 10 min
+filtered: pitch +0.016, roll -0.071 deg / 10 min · Z uncorrectable (no magnetometer)
+
+X drift verified: 0.003 deg (bias matched run mean)
+
+Problems: symptom -> cause -> fix
+logger: COM3 "Access is denied" → port held by another IDE window's Serial Monitor → closed it
+
+ModuleNotFoundError: serial → VS Code auto-activated an empty .venv → installed pyserial + matplotlib into it
+
+Tilt pitch runs: error jumped ~10° between 15° and 30° sets, then constant → setup change suspected, diagnosing (no result reported yet)
+
+Problem: tilt error jumped +11° at 30/45°. Cause: phone reference was hand-held and later
+seated ~10° off the book (read 10° on a flat book). Sensor 0° check unchanged (-4.27 vs -4.70).
+Fix: phone flat + taped, hands off, verified 0° before each set. Redid all pitch runs.
+
+Ruler cross-check @~45°: triangle 5/5/7 in (phone AR) → 45.6°; sensor 46.6° (offset-corrected).
+Agree ~1° but ±5° uncertainty → inconclusive. Open question: phone vs sensor at steep angles.
+Note: startup gyro bias Y +0.24 (unusual) → book likely touched during first 3 s.
+
+Roll v2 (12 runs): ~6 runs show disturbed startup bias (touched during first 2 s);
+roll30_r2 moved mid-run (pitch/roll shifted ~1.5°). Kept, flagged.
+
+Dec 1 phone reversal check (bare desk): -1° / -2° after 180° turn → within 1° (phone resolution 1°)
+
+Sensor: blue 10-pin breakout, labeled MPU-9250/6500/9255 (not the GY-521 listed in the kit)
+Problems: "Kit listed a GY-521 (MPU-6050), but I received an MPU-9250-family board → I'll identify the real chip with WHO_AM_I."
+
+Found ~4.7° pitch / ~1.3° roll mounting misalignment (sensor not parallel to breadboard) → measured it with 0° reference runs → reported error both raw and offset-corrected.
+
+COM3 · IDE 2.3.11 · upload verified (fast blink)
+
+M1 PASS · addr 0x68 · WHO_AM_I 0x70 · MPU-6500
+
+Z up (flat, normal):
+0.046  -0.070  1.074  |  -0.687  0.008  -0.573  
+0.042  -0.067  1.072  |  -0.305  -0.542  -1.092  
+0.043  -0.071  1.077  |  -0.374  -0.122  -0.573  
+0.048  -0.067  1.072  |  -0.496  -0.595  -0.817  
+0.043  -0.069  1.070  |  -0.359  0.053  -0.855  
+0.048  -0.069  1.064  |  -0.130  0.115  -0.817  
+0.046  -0.067  1.063  |  -0.344  0.359  -0.870  
+0.046  -0.069  1.073  |  -0.160  0.160  -0.962  
+0.045  -0.066  1.075  |  -0.069  0.107  -0.832  
+0.044  -0.072  1.069  |  -0.496  0.015  -0.466  
+0.047  -0.065  1.075  |  -0.466  0.107  -0.466  
+0.048  -0.066  1.082  |  -0.450  -0.313  -0.527  
+0.044  -0.070  1.071  |  -0.374  -0.244  -0.550  
+0.043  -0.067  1.073  |  -0.420  -0.321  -0.901  
+0.043  -0.068  1.073  |  -0.450  -0.229  -0.725  
+0.044  -0.068  1.073  |  -0.290  -0.183  -0.626  
+0.048  -0.071  1.074  |  -0.366  -0.122  -0.634  
+0.044  -0.067  1.076  |  -0.366  -0.206  -0.908  
+0.050  -0.068  1.070  |  -0.237  0.137  -1.038  
+0.049  -0.064  1.072  |  -0.359  0.031  -0.855  
+0.050  -0.072  1.065  |  -0.481  -0.092  -0.985  
+0.045  -0.068  1.070  |  -0.389  -0.160  -0.771  
+0.051  -0.068  1.067  |  -0.206  -0.275  -0.763  
+0.036  -0.066  1.073  |  -0.229  -0.473  -0.565  
+0.042  -0.068  1.071  |  -0.389  -0.153  -0.863  
+0.029  -0.073  1.081  |  -0.359  -1.076  -0.840  
+0.041  -0.067  1.073  |  -0.397  0.374  -0.809  
+0.042  -0.070  1.077  |  -0.443  -0.069  -0.565  
+0.059  -0.061  1.068  |  -0.137  -0.626  -0.595  
+0.045  -0.064  1.071  |  -0.282  -0.176  -0.565  
+0.044  -0.066  1.075  |  -0.344  -0.137  -0.519  
+0.044  -0.070  1.069  |  -0.542  0.115  -0.542  
+0.046  -0.070  1.066  |  -0.282  0.260  -0.924  
+0.045  -0.069  1.068  |  -0.359  0.053  -0.771  
+0.043  -0.069  1.069  |  -0.244  -0.191  -0.878  
+0.045  -0.062  1.075  |  -0.351  0.221  -0.802  
+0.042  -0.070  1.070  |  -0.336  -0.229  -0.794  
+0.046  -0.065  1.072  |  -0.321  -0.252  -0.885  
+0.041  -0.071  1.075  |  -0.603  -0.412  -0.817  
+0.046  -0.067  1.065  |  -0.397  -0.206  -0.847  
+---- CAPTURE (1000 samples @ 200 Hz) ----
+ax[g]  mean 0.0451  std 0.0053
+ay[g]  mean -0.0676  std 0.0026
+az[g]  mean 1.0717  std 0.0048
+gx[dps]  mean -0.3854  std 0.1378
+gy[dps]  mean -0.1048  std 0.4576
+gz[dps]  mean -0.7876  std 0.1838
+temp[C] mean 28.20   read fails 0
+----------------------------------------
+
+Z down (upside down, bridged across 2 books so the wires aren't crushed):
+---- CAPTURE (1000 samples @ 200 Hz) ----
+ax[g]  mean -0.1677  std 0.0051
+ay[g]  mean -0.0183  std 0.0021
+az[g]  mean -0.9394  std 0.0021
+gx[dps]  mean -0.3955  std 0.5128
+gy[dps]  mean -0.0851  std 0.7700
+gz[dps]  mean -0.8565  std 0.3387
+temp[C] mean 29.12   read fails 0
+----------------------------------------
+
+
+X up: 
+---- CAPTURE (1000 samples @ 200 Hz) ----
+ax[g]  mean 1.0032  std 0.0025
+ay[g]  mean 0.0069  std 0.0024
+az[g]  mean -0.0043  std 0.0043
+gx[dps]  mean -0.3534  std 0.1421
+gy[dps]  mean -0.1284  std 0.4726
+gz[dps]  mean -0.8694  std 0.1827
+temp[C] mean 28.60   read fails 0
+----------------------------------------
+
+
+X down: 
+---- CAPTURE (1000 samples @ 200 Hz) ----
+ax[g]  mean -0.9927  std 0.0015
+ay[g]  mean 0.0104  std 0.0013
+az[g]  mean 0.1446  std 0.0020
+gx[dps]  mean -0.3814  std 0.0639
+gy[dps]  mean -0.0852  std 0.1781
+gz[dps]  mean -0.8498  std 0.0760
+temp[C] mean 29.24   read fails 0
+----------------------------------------
+
+
+Y up: 
+---- CAPTURE (1000 samples @ 200 Hz) ----
+ax[g]  mean 0.0034  std 0.0016
+ay[g]  mean 1.0007  std 0.0012
+az[g]  mean 0.0632  std 0.0044
+gx[dps]  mean -0.3700  std 0.1677
+gy[dps]  mean -0.0736  std 0.0788
+gz[dps]  mean -0.8686  std 0.0783
+temp[C] mean 29.46   read fails 0
+----------------------------------------
+
+
+Y down:
+---- CAPTURE (1000 samples @ 200 Hz) ----
+ax[g]  mean 0.0032  std 0.0011
+ay[g]  mean -1.0019  std 0.0012
+az[g]  mean 0.0423  std 0.0017
+gx[dps]  mean -0.3911  std 0.0602
+gy[dps]  mean -0.1101  std 0.0613
+gz[dps]  mean -0.8498  std 0.0794
+temp[C] mean 29.52   read fails 0
+----------------------------------------
