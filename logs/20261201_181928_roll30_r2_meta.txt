@@ -1,0 +1,2 @@
+# keep still: measuring gyro bias (2 s)
+# gyro bias dps: 0.1745 -0.0874 -0.9532

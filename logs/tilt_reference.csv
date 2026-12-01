@@ -1,0 +1,17 @@
+file,axis,phone_deg
+
+logs/20261126_165735_pitch15_r1.csv,pitch,15
+logs/20261126_171641_pitch15_r2.csv,pitch,15
+logs/20261126_171736_pitch15_r3.csv,pitch,15
+
+logs/20261126_172042_pitch30_r1.csv,pitch,30
+logs/20261126_172122_pitch30_r2.csv,pitch,30
+logs/20261126_172152_pitch30_r3.csv,pitch,30
+
+logs/20261126_172722_pitch45_r1.csv,pitch,45
+logs/20261126_172801_pitch45_r2.csv,pitch,45
+logs/20261126_172834_pitch45_r3.csv,pitch,45
+
+logs/20261126_170328_pitch0_r1.csv,pitch,0
+logs/20261126_171340_pitch0_r2.csv,pitch,0
+logs/20261126_171435_pitch0_r3.csv,pitch,0
