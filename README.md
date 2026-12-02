@@ -5,7 +5,7 @@
 Bench test platform that reads an MPU-6500 IMU at **200 Hz** on an Arduino Mega 2560 (ATmega2560), estimates pitch and roll with a complementary filter, streams every sample to a Python logger, and measures the system's timing, drift and tilt accuracy.
 
 **At a glance**
-- **Timing:** 200.00 Hz over a 10-minute run (119,634 samples in 598 s), no sequence gaps (0 dropped), 99th-percentile period error ≤ 4 µs.
+- **Timing:** 200.00 Hz over a 10-minute run (119,634 samples in 598.2 s by the board clock), no sequence gaps (0 dropped), 99th-percentile period error ≤ 4 µs.
 - **Drift:** gyro alone drifts ~6° in 10 min; with the board still, the filtered pitch and roll stay within 0.1° of their starting values (stability, not absolute accuracy).
 - **Accuracy vs a phone level (1° resolution), 0–45°, mounting offset removed:** roll 0.92° RMS, pitch 2.86° RMS. An in-sample gain/offset fit reduces the residuals to 0.27° (roll) and 0.78° (pitch), suggesting most of the error is systematic.
 - **Reproducible:** the drift, tilt and fit numbers are recomputed from the recorded logs by `pytest` on every push (this checks the analysis, not live hardware).
@@ -100,6 +100,7 @@ ELEGOO Mega 2560 R3, MPU-6500 breakout (board labeled "MPU-9250/6500/9255"), bre
 ## Limitations
 
 - The reference is a phone level with 1° resolution.
+- Rates are measured with the board's own `micros()` clock (200.00 Hz). Against the PC clock, the 10-minute run delivered its 119,634 samples in about 600 s (≈199.4 Hz), a ~0.3% difference that probably comes from the board's oscillator tolerance (not yet verified).
 - Pitch error grows with angle (about +1.2/+2.3/+4.0° at 15/30/45°) while roll does not. Fitting IMU = gain × phone + offset (`tools/fit.py`) gives a pitch gain of 1.087 (residual 0.78° RMS) and a roll gain of 0.975 (residual 0.27° RMS). The accelerometer's six-face scale calibration is within 0.6% of ideal, so a 9% gain error most likely comes from the reference geometry (phone, book, mount) rather than the sensor; this is a hypothesis, not yet shown. A coarse geometric check at ~45° could not settle it (±5° uncertainty); the servo fixture below is designed to.
 - Heading (Z) cannot be corrected: the MPU-6500 has no magnetometer.
 - In several roll runs the board was disturbed during the 2 s startup bias measurement (estimated effect 0.1–0.3°).
