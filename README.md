@@ -1,6 +1,25 @@
 # IMU Testbed: MPU-6500 attitude estimation on an ATmega2560
 
+[![tests](https://github.com/romanmoga/imu-testbed/actions/workflows/tests.yml/badge.svg)](https://github.com/romanmoga/imu-testbed/actions/workflows/tests.yml)
+
 Bench test platform that reads an MPU-6500 IMU at **200 Hz** on an Arduino Mega 2560 (ATmega2560), estimates pitch and roll with a complementary filter, streams every sample to a Python logger, and measures the system's timing, drift and tilt accuracy.
+
+**At a glance**
+- **Timing:** 200.00 Hz over a 10-minute run (119,634 samples in 598.2 s by the board clock), no sequence gaps (0 dropped), 99th-percentile period error ≤ 4 µs.
+- **Drift:** gyro alone drifts ~6° in 10 min; with the board still, the filtered pitch and roll stay within 0.1° of their starting values (stability, not absolute accuracy).
+- **Accuracy vs a phone level (1° resolution), 0–45°, mounting offset removed:** roll 0.92° RMS, pitch 2.86° RMS. An in-sample gain/offset fit reduces the residuals to 0.27° (roll) and 0.78° (pitch), suggesting most of the error is systematic.
+- **Reproducible:** the drift, tilt and fit numbers are recomputed from the recorded logs by `pytest` on every push (this checks the analysis, not live hardware).
+
+**Skills shown:** register-level I2C driver (no IMU library), fixed-rate real-time loop with a CPU budget, sensor calibration, complementary filtering, serial telemetry, test design with a reference instrument, Python data analysis, root-causing bad data.
+
+```mermaid
+flowchart LR
+  IMU["MPU-6500<br/>accel + gyro"] -- "I2C, 14 B every 5 ms" --> MCU["ATmega2560<br/>calibration + complementary filter"]
+  MCU -- "CSV @ 1 Mbaud<br/>seq, t_us, raw, pitch, roll, busy" --> LOG["logger.py<br/>rate, jitter, drops"]
+  LOG --> CSV[("logs/*.csv")]
+  CSV --> ANA["drift.py · tilt.py · fit.py"]
+  ANA --> TEST["pytest + GitHub Actions"]
+```
 
 ![Setup](docs/setup.jpg)
 
@@ -44,7 +63,8 @@ ELEGOO Mega 2560 R3, MPU-6500 breakout (board labeled "MPU-9250/6500/9255"), bre
 2. Set up Python:
    ```
    python -m venv .venv
-   .venv\Scripts\activate
+   .venv\Scripts\activate          # Windows
+   source .venv/bin/activate         # macOS / Linux
    pip install -r requirements.txt
    ```
 3. Log a run (keep the board still for the first 3 s while the gyro bias is measured):
@@ -56,8 +76,10 @@ ELEGOO Mega 2560 R3, MPU-6500 breakout (board labeled "MPU-9250/6500/9255"), bre
    python tools/plot_run.py logs/<run>.csv
    python tools/drift.py logs/<run>.csv
    python tools/tilt.py logs/tilt_reference_v2.csv
+   python tools/fit.py logs/tilt_reference_v2.csv
    python tools/plot_results.py
    ```
+5. Check that the README numbers still reproduce: `pip install pytest` then `pytest -q`.
 
 ## Test methods
 
@@ -78,7 +100,8 @@ ELEGOO Mega 2560 R3, MPU-6500 breakout (board labeled "MPU-9250/6500/9255"), bre
 ## Limitations
 
 - The reference is a phone level with 1° resolution.
-- Pitch error grows with angle (about +1.2/+2.3/+4.0° at 15/30/45°) while roll does not. A coarse geometric check at ~45° could not tell whether the phone or the sensor is responsible (±5° uncertainty).
+- Rates are measured with the board's own `micros()` clock (200.00 Hz). Against the PC clock, the 10-minute run delivered its 119,634 samples in about 600 s (≈199.4 Hz), a ~0.3% difference that probably comes from the board's oscillator tolerance (not yet verified).
+- Pitch error grows with angle (about +1.2/+2.3/+4.0° at 15/30/45°) while roll does not. Fitting IMU = gain × phone + offset (`tools/fit.py`) gives a pitch gain of 1.087 (residual 0.78° RMS) and a roll gain of 0.975 (residual 0.27° RMS). The accelerometer's six-face scale calibration is within 0.6% of ideal, so a 9% gain error most likely comes from the reference geometry (phone, book, mount) rather than the sensor; this is a hypothesis, not yet shown. A coarse geometric check at ~45° could not settle it (±5° uncertainty); the servo fixture below is designed to.
 - Heading (Z) cannot be corrected: the MPU-6500 has no magnetometer.
 - In several roll runs the board was disturbed during the 2 s startup bias measurement (estimated effect 0.1–0.3°).
 
@@ -86,11 +109,14 @@ ELEGOO Mega 2560 R3, MPU-6500 breakout (board labeled "MPU-9250/6500/9255"), bre
 
 ```
 firmware/   m1_chip_id, m2_raw_calib, m3_filter_stream (Arduino sketches)
-tools/      logger.py, plot_run.py, drift.py, tilt.py, plot_results.py
+tools/      logger.py, plot_run.py, drift.py, tilt.py, fit.py, plot_results.py
+tests/      pytest checks that reproduce the README results from the logs
 logs/       every run's CSV (+ _meta.txt), runs_summary.csv, tilt reference files
 docs/       lab_log.txt, setup photo, figures
 ```
 
 ## Next
 
-Automated hardware-in-the-loop test station: a servo-driven tilt fixture with a better angle reference, and pytest checks over serial.
+Automated hardware-in-the-loop test station: a servo-driven tilt fixture with a better angle reference, and pytest checks over serial. First question for it: is the 1.087 pitch gain the sensor or the reference?
+
+MIT licensed (see `LICENSE`).
