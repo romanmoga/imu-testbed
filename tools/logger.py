@@ -22,12 +22,14 @@ def report(rows, bad, fname, label):
     expected = seqs[-1] - seqs[0] + 1
     dropped = expected - len(rows)
     span_s = sum(dts) / 1e6
-    rate = (len(rows) - 1) / span_s
+    rate = (len(rows) - 1) / span_s                 # delivered samples per second
+    tick_rate = (seqs[-1] - seqs[0]) / span_s       # board ticks per second (counts dropped ones)
     busy_max = max(r[11] for r in rows[1:])
     print("\n==== RUN REPORT ====")
     print(f"file              {fname}")
     print(f"samples           {len(rows)}  over {span_s:.2f} s")
     print(f"rate              {rate:.2f} Hz  (target 200)")
+    print(f"tick rate         {tick_rate:.2f} Hz  (from sequence numbers)")
     print(f"period error p99  {p99:.0f} us   max {max(errs)} us   (micros() step = 4 us)")
     print(f"dropped samples   {dropped} of {expected}")
     print(f"bad lines         {bad}")
