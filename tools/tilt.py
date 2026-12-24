@@ -1,5 +1,5 @@
 """Tilt accuracy vs phone level (raw and mounting-offset-corrected).
-Usage: python tools/tilt.py logs/tilt_reference.csv
+Usage: python tools/tilt.py logs/tilt_reference_v2.csv
 """
 import csv, math, sys
 
