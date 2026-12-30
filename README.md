@@ -4,7 +4,7 @@
 
 A bench testbed that reads an MPU-6500 IMU at 200 Hz on an Arduino Mega 2560 (ATmega2560), estimates pitch and roll with a complementary filter, streams every sample to a Python logger, and measures timing, drift and tilt error.
 
-**My role:** I found and wired the hardware, uploaded the sketches, ran the six-face calibration and ran all 46 logged tests. I caught a phone level reading 10° on a flat book and repeated the affected tests.
+**My role:** I found and wired the hardware, uploaded the sketches, ran the six-face calibration and ran all 46 logged tests. I ran the flat-book check that showed the phone level reading 10°, and repeated the affected tests.
 
 **AI use:** Claude wrote the firmware, the Python tools, the automated tests and this README. It also proposed most of the test methods and did most of the data analysis. ChatGPT and Gemini reviewed it.
 
